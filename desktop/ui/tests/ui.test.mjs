@@ -1219,6 +1219,19 @@ test('keys in the agent terminal copy a selection, paste through the browser and
   assert.equal(keyRoute(key('Insert', { shiftKey: true }), false, true), 'paste');
 });
 
+test('shift+enter in the agent terminal is a line break for the agent, and plain or modified enter is not', async () => {
+  const { LINE_BREAK, isLineBreak } = await import('../js/termwire.js');
+  const key = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });
+  assert.equal(LINE_BREAK, '\x1b\r', 'the same bytes the TUI and the phone send for shift+enter');
+  assert.equal(isLineBreak(key('Enter', { shiftKey: true })), true);
+  assert.equal(isLineBreak(key('Enter')), false, 'a plain enter sends the task');
+  assert.equal(isLineBreak(key('Enter', { altKey: true })), false, 'alt+enter already reaches the agent as a line break');
+  assert.equal(isLineBreak(key('Enter', { shiftKey: true, ctrlKey: true })), false);
+  assert.equal(isLineBreak(key('Enter', { shiftKey: true, metaKey: true })), false);
+  assert.equal(isLineBreak(key('a', { shiftKey: true })), false);
+  assert.match(readFileSync(join(REPO, 'desktop/ui/js/terminal.js'), 'utf8'), /if \(isLineBreak\(event\)\) \{\n\s+this\.send\(encoder\.encode\(LINE_BREAK\)\);\n\s+event\.preventDefault\(\);\n\s+return false;/, 'the agent terminal sends the line break instead of the plain enter xterm.js sends');
+});
+
 test('ctrl plus and ctrl minus zoom the agent screen, ctrl zero goes back to the default, and a Mac uses cmd', async () => {
   const { keyRoute } = await import('../js/termwire.js');
   const key = (key, mods = {}) => ({ key, ctrlKey: false, altKey: false, shiftKey: false, metaKey: false, ...mods });

@@ -79,6 +79,14 @@ export function zoomRoute(event, mac = false) {
   return null;
 }
 
+// Shift+Enter is a line break in the agent's task box. xterm.js sends a plain Enter for it,
+// so the key is sent here as Escape+Enter, the same bytes the TUI and the phone send.
+export const LINE_BREAK = '\x1b\r';
+
+export function isLineBreak(event) {
+  return event.key === 'Enter' && event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
+}
+
 export function keyRoute(event, hasSelection, mac = false) {
   const ctrl = event.ctrlKey && !event.altKey && !event.metaKey;
   const key = event.key.toLowerCase();

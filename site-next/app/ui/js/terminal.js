@@ -2,7 +2,7 @@ import { elementAt, h, storage } from './dom.js';
 import { t } from './i18n.js';
 import { palette } from './palette.js';
 import { lineTop } from './search.js';
-import { LINK_RECORD_OSC, decodeFrame, findLinks, keyRoute, parseLinkRecord, pastedImage, pathsAsInput, terminalTheme, unzoomedPoint } from './termwire.js';
+import { LINE_BREAK, LINK_RECORD_OSC, decodeFrame, findLinks, isLineBreak, keyRoute, parseLinkRecord, pastedImage, pathsAsInput, terminalTheme, unzoomedPoint } from './termwire.js';
 
 const DEFAULT = -1;
 const TRUECOLOR = 256;
@@ -164,6 +164,11 @@ export class Terminal {
   onKey(event) {
     if (event.type !== 'keydown') return true;
     if (this.handlers.shortcut(event)) {
+      event.preventDefault();
+      return false;
+    }
+    if (isLineBreak(event)) {
+      this.send(encoder.encode(LINE_BREAK));
       event.preventDefault();
       return false;
     }
