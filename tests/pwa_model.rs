@@ -48,6 +48,22 @@ assert.strictEqual(M.choices(['> ', '  ⏵⏵ accept edits on (shift+tab to cycl
 assert.strictEqual(M.choices([' 2. second', ' 3. third']), null, 'a list must start at 1');
 assert.strictEqual(M.choices([' 1. only one']), null, 'one item is not a choice');
 assert.strictEqual(M.choices(['1. Install', 'some text', 'more text', 'and more', 'even more', '2. Build']), null, 'items far apart are not one question');
+
+const wrapped = [
+  '╭────────────────────────────────────────────────────╮',
+  '│ Which database should the service use?             │',
+  '│ ❯ 1. Postgres                                      │',
+  '│      Full relational database with strong          │',
+  '│      guarantees for every write and every read     │',
+  '│      made by the service.                          │',
+  '│   2. SQLite                                        │',
+  '│      Single file, no server to run.                │',
+  '╰────────────────────────────────────────────────────╯',
+];
+const menu = M.choices(wrapped);
+assert.deepStrictEqual(menu.options.map((o) => o.key), ['1', '2'], 'a wrapped description is not a gap');
+assert.strictEqual(menu.question, 'Which database should the service use?');
+assert.strictEqual(M.choices(['Pick one?', ' 1. Install', '    a wrapped line', 'and a flush line', 'and one more', 'and more', '2. Build']), null, 'flush text between options still breaks the menu');
 assert.strictEqual(M.choices([]), null);
 
 assert.strictEqual(M.column({ state: 'paused', starting: false }), 'needs');

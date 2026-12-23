@@ -89,8 +89,29 @@
     return String(line).replace(/^[\s│┃|]+/, '').replace(/[\s│┃|]+$/, '');
   }
 
+  // Column where a row's text starts, counting a box edge as a space.
+  function indentOf(raw) {
+    return String(raw).replace(/^\s*[│┃|]/, (edge) => ' '.repeat(edge.length)).search(/\S/);
+  }
+
+  // Column where an option's label starts; a wrapped description lines up under it.
+  function labelColumn(raw) {
+    const stripped = String(raw).replace(/^\s*[│┃|]/, (edge) => ' '.repeat(edge.length));
+    const head = /^\s*(?:[❯›>▶●○*]\s*)?[1-9][.)]\s+/.exec(stripped);
+    return head ? head[0].length : indentOf(raw);
+  }
+
+  // Rows between an option and the next one that are its wrapped description, not a gap.
+  function wrapRows(raw, tail, from, to) {
+    const column = labelColumn(raw[from]);
+    let count = 0;
+    for (let j = from + 1; j < to && tail[j].trim() && !BORDER.test(tail[j]) && indentOf(raw[j]) >= column; j += 1) count += 1;
+    return count;
+  }
+
   function choices(lines) {
-    const tail = lines.slice(-CHOICE_WINDOW).map(unbox);
+    const raw = lines.slice(-CHOICE_WINDOW);
+    const tail = raw.map(unbox);
     const found = [];
     tail.forEach((line, index) => {
       const match = CHOICE.exec(line);
@@ -100,7 +121,8 @@
     const group = [found[found.length - 1]];
     for (let i = found.length - 2; i >= 0; i -= 1) {
       const next = group[0];
-      if (Number(found[i].key) !== Number(next.key) - 1 || next.index - found[i].index > CHOICE_GAP) break;
+      const gap = next.index - found[i].index - wrapRows(raw, tail, found[i].index, next.index);
+      if (Number(found[i].key) !== Number(next.key) - 1 || gap > CHOICE_GAP) break;
       group.unshift(found[i]);
     }
     if (group[0].key !== '1' || group.length < 2) return null;
